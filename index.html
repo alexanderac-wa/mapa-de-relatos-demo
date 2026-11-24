@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b5cad">
+  <title>Mapa de Relatos · Narración colaborativa y espacial</title>
+
+  <!--
+    LIBRERÍAS EXTERNAS (se cargan desde CDN; requieren internet):
+    • Leaflet 1.9.4  → mapa interactivo con OpenStreetMap.
+    • qrcode-generator → dibuja los códigos QR de cada nodo.
+    • jsQR → lee QR con la cámara cuando el navegador no tiene BarcodeDetector.
+    Si alguna no carga (sin señal), la app sigue funcionando con la "vista lista"
+    y el ingreso manual de códigos (tolerancia a fallos).
+  -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-role="crear">
+  <!-- Enlace para saltar al panel con teclado (accesibilidad WCAG 2.4.1) -->
+  <a class="skip-link" href="#panel">Saltar al panel de la historia</a>
+
+  <!-- ===================== BARRA SUPERIOR ===================== -->
+  <header class="topbar">
+    <button class="story-btn" id="btn-story" aria-haspopup="dialog" title="Cambiar de historia">
+      <span class="story-btn__label">Historia</span>
+      <strong id="story-title">…</strong>
+      <span aria-hidden="true">▾</span>
+    </button>
+
+    <!-- Cambio de rol: el mismo mapa, dos formas de usarlo (reto "transición entre roles") -->
+    <div class="role-switch" role="group" aria-label="Modo de uso">
+      <button id="role-crear" class="role-switch__btn" aria-pressed="true">
+        <span aria-hidden="true">✍️</span> Crear
+      </button>
+      <button id="role-recorrer" class="role-switch__btn" aria-pressed="false">
+        <span aria-hidden="true">🚶</span> Recorrer
+      </button>
+    </div>
+
+    <div class="topbar__right">
+      <!-- Visibilidad del estado del sistema (Nielsen #1): ¿se comparte? ¿hay pendientes? -->
+      <span id="sync-chip" class="chip" role="status" aria-live="polite">…</span>
+      <button id="btn-user" class="user-btn" aria-haspopup="dialog" title="Cambiar de autor">
+        <span id="user-avatar" class="avatar">?</span>
+        <span id="user-name" class="user-btn__name">Elegir nombre</span>
+      </button>
+      <button id="btn-menu" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" title="Más opciones">
+        <span aria-hidden="true">☰</span><span class="sr-only">Más opciones</span>
+      </button>
+      <ul id="menu" class="menu" role="menu" hidden>
+        <li role="none"><button role="menuitem" data-action="list">📋 Ver nodos en lista</button></li>
+        <li role="none"><button role="menuitem" data-action="print">🖨️ Imprimir códigos QR</button></li>
+        <li role="none"><button role="menuitem" data-action="test">🧪 Prueba de usabilidad</button></li>
+        <li role="none"><button role="menuitem" data-action="export">⬇️ Exportar datos (JSON)</button></li>
+        <li role="none"><button role="menuitem" data-action="import">⬆️ Importar datos</button></li>
+        <li role="none"><button role="menuitem" data-action="help">❓ Ayuda</button></li>
+        <li role="none"><button role="menuitem" data-action="reset" class="danger-text">↺ Restablecer demo</button></li>
+      </ul>
+    </div>
+  </header>
+
+  <!-- ===================== ÁREA PRINCIPAL ===================== -->
+  <main class="layout">
+    <section class="map-wrap" aria-label="Mapa de la historia">
+      <!-- El mapa es la interfaz principal (no un adorno) -->
+      <div id="map" class="map" tabindex="0" aria-describedby="hint"></div>
+
+      <!-- Si el mapa no carga (sin internet) se ofrece la lista como alternativa -->
+      <div id="map-fallback" class="map-fallback" hidden>
+        <p><strong>No se pudo cargar el mapa.</strong> Revisa tu conexión. Mientras tanto puedes usar la lista de nodos.</p>
+        <button class="btn" data-action="list">Ver nodos en lista</button>
+      </div>
+
+      <!-- Instrucción contextual de la herramienta activa -->
+      <p id="hint" class="hint" aria-live="polite"></p>
+
+      <!-- Herramientas del modo CREAR -->
+      <div class="toolbar" id="tools-crear" role="toolbar" aria-label="Herramientas de creación">
+        <button class="tool" id="tool-anchor" aria-pressed="false" title="Atajo: N">
+          <span class="tool__icon" aria-hidden="true">📍</span><span>Anclar nodo</span>
+        </button>
+        <button class="tool" id="tool-route" aria-pressed="false" title="Atajo: R">
+          <span class="tool__icon" aria-hidden="true">〰️</span><span>Dibujar ruta</span>
+        </button>
+        <button class="tool" id="tool-anchor-gps" title="Crea el nodo donde estás parado">
+          <span class="tool__icon" aria-hidden="true">🎯</span><span>Anclar aquí</span>
+        </button>
+      </div>
+
+      <!-- Herramientas del modo RECORRER -->
+      <div class="toolbar" id="tools-recorrer" role="toolbar" aria-label="Herramientas de recorrido" hidden>
+        <button class="tool" id="tool-scan">
+          <span class="tool__icon" aria-hidden="true">📷</span><span>Escanear QR</span>
+        </button>
+        <button class="tool" id="tool-code">
+          <span class="tool__icon" aria-hidden="true">⌨️</span><span>Ingresar código</span>
+        </button>
+        <button class="tool" id="tool-locate" aria-pressed="false">
+          <span class="tool__icon" aria-hidden="true">◎</span><span>Mi ubicación</span>
+        </button>
+      </div>
+
+      <!-- Barra de la ruta en borrador (aparece al dibujar) -->
+      <div id="route-bar" class="action-bar" hidden>
+        <span id="route-bar-text">Ruta: 0 nodos</span>
+        <button class="btn btn--ghost" id="route-undo">↶ Quitar último</button>
+        <button class="btn btn--ghost" id="route-cancel">Cancelar</button>
+        <button class="btn" id="route-save">Guardar ruta</button>
+      </div>
+
+      <!-- Barra de recorrido de una ruta -->
+      <div id="walk-bar" class="action-bar walk-bar" hidden>
+        <div class="walk-bar__info">
+          <strong id="walk-name"></strong>
+          <span id="walk-step"></span>
+          <div class="progress" aria-hidden="true"><div id="walk-progress" class="progress__fill"></div></div>
+        </div>
+        <button class="btn btn--ghost" id="walk-prev" aria-label="Nodo anterior">◀</button>
+        <button class="btn" id="walk-next">Siguiente ▶</button>
+        <button class="btn btn--ghost" id="walk-exit" aria-label="Salir del recorrido"><span class="walk-exit__icon" aria-hidden="true">✕</span><span class="walk-exit__label">Salir</span></button>
+      </div>
+    </section>
+
+    <!-- Panel lateral (escritorio) / hoja inferior (móvil) -->
+    <aside id="panel" class="panel" tabindex="-1" aria-label="Detalle de la historia">
+      <button class="panel__grip" id="panel-grip" aria-label="Expandir u ocultar panel" aria-expanded="true"></button>
+      <div id="panel-body" class="panel__body"></div>
+    </aside>
+  </main>
+
+  <!-- Notificaciones breves (toasts). aria-live hace que los lectores de pantalla las anuncien -->
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Diálogo genérico reutilizable (crear nodo, conflicto, QR, etc.) -->
+  <dialog id="dialog" class="dialog" aria-labelledby="dialog-title">
+    <div id="dialog-content"></div>
+  </dialog>
+
+  <!-- Barra flotante del facilitador durante una prueba de usabilidad -->
+  <div id="test-bar" class="test-bar" hidden></div>
+
+  <!-- Hoja para imprimir los QR (solo visible al imprimir) -->
+  <section id="print-area" class="print-area" aria-hidden="true"></section>
+
+  <input type="file" id="import-file" accept="application/json" hidden>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
