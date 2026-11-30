@@ -905,12 +905,12 @@ function bindEvents() {
       case 'test': openTestPanel(); break;
       case 'export': downloadText(`mapa-de-relatos-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(S(), null, 2)); break;
       case 'import':
-        if (store.mode === 'server') toast('La importación solo está disponible en modo local (para no sobrescribir los datos compartidos).', { type: 'error' });
+        if (store.mode !== 'local') toast('La importación solo está disponible en modo local (para no sobrescribir los datos compartidos).', { type: 'error' });
         else $('#import-file').click();
         break;
       case 'help': helpDialog(); break;
       case 'reset':
-        if (await confirmDialog({ title: '¿Restablecer la demo?', body: store.mode === 'server' ? 'Se borrarán los datos compartidos de TODOS los participantes y se cargará la historia de ejemplo.' : 'Se borrarán los datos de este navegador y se cargará la historia de ejemplo.', confirm: 'Restablecer', danger: true })) {
+        if (await confirmDialog({ title: '¿Restablecer la demo?', body: store.mode !== 'local' ? 'Se borrarán los datos compartidos de TODOS los participantes y se cargará la historia de ejemplo.' : 'Se borrarán los datos de este navegador y se cargará la historia de ejemplo.', confirm: 'Restablecer', danger: true })) {
           await store.reset();
           ui.selectedId = null; ui.walk = null;
           switchStory('s_barranco');
