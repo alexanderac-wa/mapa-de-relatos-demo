@@ -13,8 +13,11 @@
  *  encontrado, cámara denegada…). Se cuentan mientras la tarea está en curso.
  */
 import { esc, openDialog, toast, downloadText } from './ui.js';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
-const LS_KEY = 'mr.tests.v1';
+const LS_KEY = 'mr.tests.v1';                 // copia de respaldo en este celular
+const LS_PENDING = 'mr.tests.pending.v1';     // resultados que no se pudieron enviar (sin señal)
+const CLOUD = Boolean(SUPABASE_URL && SUPABASE_KEY); // con Supabase, todo el grupo ve los mismos resultados
 
 /** Escenarios de tarea (task scenarios). Ajústenlos a sus preguntas de investigación. */
 export const TASKS = [
@@ -59,12 +62,75 @@ export function susAdjective(score) {
 }
 
 // --------------------------------------------------------------- Persistencia
-function load() {
-  try { return JSON.parse(localStorage.getItem(LS_KEY)) || { trials: [], sus: [] }; }
-  catch { return { trials: [], sus: [] }; }
+// Cada intento de tarea y cada SUS es una fila en la tabla "pruebas" de Supabase
+// (kind = 'trial' | 'sus'). Además se guarda una copia en este celular por si acaso.
+const empty = () => ({ trials: [], sus: [] });
+const listOf = (d, kind) => (kind === 'sus' ? d.sus : d.trials);
+
+function loadLocal() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY)) || empty(); }
+  catch { return empty(); }
 }
-function save(data) {
-  try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch { toast('No se pudo guardar la prueba en el navegador.', { type: 'error' }); }
+function saveLocal(data) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch { toast('No se pudo guardar la copia en el navegador.', { type: 'error' }); }
+}
+function pending() {
+  try { return JSON.parse(localStorage.getItem(LS_PENDING)) || []; } catch { return []; }
+}
+function setPending(list) {
+  try { localStorage.setItem(LS_PENDING, JSON.stringify(list)); } catch { /* sin almacenamiento */ }
+}
+
+async function sb(path, { method = 'GET', body } = {}) {
+  const headers = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' };
+  if (SUPABASE_KEY.startsWith('eyJ')) headers.Authorization = `Bearer ${SUPABASE_KEY}`;
+  if (method !== 'GET') headers.Prefer = 'return=minimal';
+  const r = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/${path}`, { method, headers, body, cache: 'no-store' });
+  if (!r.ok) throw new Error('supabase ' + r.status);
+  return method === 'GET' ? r.json() : null;
+}
+
+/** Envía lo que quedó pendiente por falta de señal. */
+async function flushPending() {
+  const list = pending();
+  if (!CLOUD || !list.length) return;
+  try { await sb('pruebas', { method: 'POST', body: JSON.stringify(list) }); setPending([]); }
+  catch { /* se reintenta la próxima vez */ }
+}
+
+/** Resultados de TODO el grupo (Supabase) o, sin conexión, los de este celular. */
+async function load() {
+  if (!CLOUD) return loadLocal();
+  await flushPending();
+  try {
+    const rows = await sb('pruebas?select=kind,data&order=id.asc');
+    const d = empty();
+    rows.forEach(r => listOf(d, r.kind).push(r.data));
+    pending().forEach(p => listOf(d, p.kind).push(p.data)); // aún no enviados
+    return d;
+  } catch {
+    toast('Sin conexión: se muestran solo los resultados guardados en este celular.', { type: 'error' });
+    return loadLocal();
+  }
+}
+
+/** Guarda un intento ('trial') o un SUS ('sus'). */
+async function addRecord(kind, data) {
+  const local = loadLocal();
+  listOf(local, kind).push(data);
+  saveLocal(local);
+  if (!CLOUD) return;
+  try { await sb('pruebas', { method: 'POST', body: JSON.stringify({ kind, data }) }); }
+  catch {
+    setPending([...pending(), { kind, data }]);
+    toast('Sin señal: el resultado se enviará cuando vuelva la conexión.', { type: 'error' });
+  }
+}
+
+async function clearAll() {
+  if (CLOUD) await sb('pruebas?id=gte.0', { method: 'DELETE' });
+  saveLocal(empty());
+  setPending([]);
 }
 
 const mean = xs => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
@@ -146,19 +212,18 @@ async function finishTask() {
     });
   });
   if (!result) { toast('Intento descartado.'); return; }
-  const data = load();
-  data.trials.push({
+  await addRecord('trial', {
     participant: r.participant, taskId: r.taskId, startedAt: new Date(r.start).toISOString(),
     durationSec: duration, result: result.result, errorsManual: r.errorsManual, errorsAuto: r.errorsAuto,
     seq: result.seq, notes: result.notes, events: r.events.join(' | ')
   });
-  save(data);
   toast(`Intento de ${r.taskId} guardado.`, { type: 'ok' });
 }
 
 // ------------------------------------------------------------- Panel principal
-export function openTestPanel(tab = 'tarea') {
-  const data = load();
+export async function openTestPanel(tab = 'tarea') {
+  // Solo la pestaña de resultados necesita leer los datos (así las otras abren al instante).
+  const data = tab === 'resultados' ? await load() : empty();
   const tabs = { tarea: 'Tarea', sus: 'SUS', resultados: 'Resultados' };
   let body = '';
 
@@ -210,7 +275,8 @@ export function openTestPanel(tab = 'tarea') {
         <thead><tr><th>Tarea</th><th>n</th><th>% éxito*</th><th>Tiempo s (M ± DE)**</th><th>Errores (M)</th><th>SEQ (M)</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
-      <p class="small muted">*Parcial cuenta 0.5. **Solo intentos no fallidos.</p>
+      <p class="small muted">*Parcial cuenta 0.5. **Solo intentos no fallidos.
+        ${CLOUD ? 'Resultados de todo el grupo (guardados en línea).' : 'Resultados guardados solo en este navegador.'}</p>
       <h3>SUS</h3>
       <p>n = ${scores.length} · Media = <strong>${fmt(mean(scores))}</strong> (${Number.isFinite(mean(scores)) ? susAdjective(mean(scores)) : '—'}) · DE = ${fmt(sd(scores))}
         <br><span class="small muted">Referencia: 68 = usabilidad promedio.</span></p>
@@ -244,16 +310,14 @@ export function openTestPanel(tab = 'tarea') {
 
     const susForm = root.querySelector('#sus-form');
     if (susForm) {
-      susForm.addEventListener('submit', e => {
+      susForm.addEventListener('submit', async e => {
         e.preventDefault();
         const f = new FormData(susForm);
         const answers = SUS_ITEMS.map((_, i) => Number(f.get(`q${i}`)));
         if (answers.some(v => !v)) { toast('Faltan respuestas del SUS.', { type: 'error' }); return; }
         const p = root.querySelector('#sus-part').value.trim() || 'sin-id';
         const score = susScore(answers);
-        const d = load();
-        d.sus.push({ participant: p, answers, score, at: new Date().toISOString() });
-        save(d);
+        await addRecord('sus', { participant: p, answers, score, at: new Date().toISOString() });
         toast(`SUS de ${p}: ${score} (${susAdjective(score)})`, { type: 'ok' });
         openTestPanel('resultados');
       });
@@ -261,17 +325,21 @@ export function openTestPanel(tab = 'tarea') {
 
     root.querySelector('#t-csv-trials')?.addEventListener('click', () => {
       const head = ['participante', 'tarea', 'inicio', 'tiempo_s', 'resultado', 'errores_manuales', 'errores_auto', 'seq', 'notas', 'eventos'];
-      const lines = load().trials.map(t => [t.participant, t.taskId, t.startedAt, t.durationSec, t.result, t.errorsManual, t.errorsAuto, t.seq, t.notes, t.events].map(csvCell).join(','));
+      const lines = data.trials.map(t => [t.participant, t.taskId, t.startedAt, t.durationSec, t.result, t.errorsManual, t.errorsAuto, t.seq, t.notes, t.events].map(csvCell).join(','));
       downloadText('pruebas_tareas.csv', '﻿' + [head.join(','), ...lines].join('\n'), 'text/csv');
     });
     root.querySelector('#t-csv-sus')?.addEventListener('click', () => {
       const head = ['participante', ...SUS_ITEMS.map((_, i) => `q${i + 1}`), 'sus', 'adjetivo', 'fecha'];
-      const lines = load().sus.map(s => [s.participant, ...s.answers, s.score, susAdjective(s.score), s.at].map(csvCell).join(','));
+      const lines = data.sus.map(s => [s.participant, ...s.answers, s.score, susAdjective(s.score), s.at].map(csvCell).join(','));
       downloadText('pruebas_sus.csv', '﻿' + [head.join(','), ...lines].join('\n'), 'text/csv');
     });
-    root.querySelector('#t-clear')?.addEventListener('click', () => {
-      save({ trials: [], sus: [] });
-      toast('Datos de prueba borrados.');
+    root.querySelector('#t-clear')?.addEventListener('click', async () => {
+      const msg = CLOUD
+        ? '¿Borrar los resultados de TODAS las pruebas del grupo? No se puede deshacer.'
+        : '¿Borrar los resultados de prueba de este navegador? No se puede deshacer.';
+      if (!window.confirm(msg)) return;
+      try { await clearAll(); toast('Datos de prueba borrados.'); }
+      catch { toast('No se pudo borrar (sin conexión).', { type: 'error' }); }
       openTestPanel('resultados');
     });
   });
