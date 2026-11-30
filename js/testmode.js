@@ -18,12 +18,12 @@ const LS_KEY = 'mr.tests.v1';
 
 /** Escenarios de tarea (task scenarios). Ajústenlos a sus preguntas de investigación. */
 export const TASKS = [
-  { id: 'T1', title: 'Anclar un nodo con un fragmento', scenario: 'Estás en la historia “Ecos de Barranco”. Crea un nuevo lugar de la historia en cualquier esquina del mapa, ponle un título y escribe un primer fragmento.' },
+  { id: 'T1', title: 'Anclar un nodo con un fragmento', scenario: 'Estás en la historia “Leyendas del campus”. Crea un nuevo lugar de la historia en cualquier esquina del mapa, ponle un título y escribe un primer fragmento.' },
   { id: 'T2', title: 'Dibujar una ruta', scenario: 'Une tres lugares de la historia en el orden en que deberían leerse y guarda esa ruta con un nombre.' },
-  { id: 'T3', title: 'Recorrer una ruta', scenario: 'Cambia a modo lectura y recorre “La ruta de la carta”. Desbloquea los dos primeros lugares.' },
-  { id: 'T4', title: 'Abrir un lugar con QR dañado', scenario: 'El QR del Puente de los Suspiros está roto. Abre ese lugar usando el código impreso: BRC3 (está mal copiado a propósito).' },
+  { id: 'T3', title: 'Recorrer una ruta', scenario: 'Cambia a modo lectura y recorre “La ruta del cuaderno”. Desbloquea los dos primeros lugares.' },
+  { id: 'T4', title: 'Abrir un lugar con QR dañado', scenario: 'El QR de la Capilla está roto. Abre ese lugar usando el código impreso: CPL3 (está mal copiado a propósito).' },
   { id: 'T5', title: 'Continuar la historia mientras lees', scenario: 'Mientras recorres la ruta, agrega una continuación en el último lugar, sin salir del recorrido.' },
-  { id: 'T6', title: 'Resolver un conflicto de edición', scenario: 'Edita el primer fragmento de “La carta en la banca”. (El facilitador edita el mismo fragmento en otra pestaña antes de que guardes.)' }
+  { id: 'T6', title: 'Resolver un conflicto de edición', scenario: 'Edita el primer fragmento de “El cuaderno olvidado”. (El facilitador edita el mismo fragmento en otra pestaña antes de que guardes.)' }
 ];
 
 /** Ítems del System Usability Scale (Brooke, 1996), versión en español. */

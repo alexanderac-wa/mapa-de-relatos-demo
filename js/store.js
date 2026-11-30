@@ -20,7 +20,7 @@
 import { applyOp, emptyState, uid } from './model.js';
 import { seedState } from './seed.js';
 
-const LS_STATE = 'mr.state.v1';
+const LS_STATE = 'mr.state.v2'; // v2: historia del campus en el seed
 const LS_OUTBOX = 'mr.outbox.v1';
 const POLL_MS = 4000;
 
