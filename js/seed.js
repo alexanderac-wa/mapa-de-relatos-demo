@@ -51,15 +51,13 @@ export function seedState() {
   op('node.create', 'u_luis', { id: 'n_auditorio', storyId: 's_campus', code: 'AUD7', lat: -12.08442, lng: -76.97099, title: 'El cuaderno olvidado', place: 'Auditorio Zum', open: false });
   op('node.create', 'u_luis', { id: 'n_biblioteca', storyId: 's_campus', code: 'BBL4', lat: -12.08492, lng: -76.97115, title: 'Página doblada', place: 'Biblioteca Antonio Pinilla', open: false });
   op('node.create', 'u_ana', { id: 'n_capilla', storyId: 's_campus', code: 'CPL2', lat: -12.08573, lng: -76.97084, title: 'Silencio a las seis', place: 'Capilla', open: true });
-  op('node.create', 'u_ana', { id: 'n_hangar', storyId: 's_campus', code: 'HNG5', lat: -12.08586, lng: -76.96987, title: 'La última firma', place: 'Hangar', open: true });
 
   op('fragment.add', 'u_luis', { nodeId: 'n_auditorio', fragment: { id: 'fc1', kind: 'text', text: 'Después de la ceremonia, en la fila doce del auditorio, alguien dejó un cuaderno azul. En la primera hoja decía: "Si lo encuentras, sigue las páginas dobladas".' } });
   op('fragment.add', 'u_ana', { nodeId: 'n_auditorio', fragment: { id: 'fc2', kind: 'text', text: 'El de seguridad contó que ese cuaderno aparece cada fin de ciclo, siempre en la misma butaca.' } });
   op('fragment.add', 'u_luis', { nodeId: 'n_biblioteca', fragment: { id: 'fc3', kind: 'text', text: 'La página doblada tenía un código de estante. Entre dos libros de cálculo había una foto vieja del campus, sin edificios nuevos.' } });
-  op('fragment.add', 'u_ana', { nodeId: 'n_capilla', fragment: { id: 'fc4', kind: 'text', text: 'Al reverso de la foto: "A las seis, cuando todo queda en silencio, alguien todavía me espera aquí".' } });
-  op('fragment.add', 'u_ana', { nodeId: 'n_hangar', fragment: { id: 'fc5', kind: 'text', text: 'La última página estaba firmada con iniciales y una fecha de hace treinta años. ¿Quién sigue la historia?' } });
+  op('fragment.add', 'u_ana', { nodeId: 'n_capilla', fragment: { id: 'fc4', kind: 'text', text: 'Al reverso de la foto: "A las seis, cuando todo queda en silencio, alguien todavía me espera aquí". Firmado con dos iniciales y una fecha de hace treinta años. ¿Quién sigue la historia?' } });
 
-  op('route.create', 'u_luis', { id: 'r_cuaderno', storyId: 's_campus', name: 'La ruta del cuaderno', nodeIds: ['n_auditorio', 'n_biblioteca', 'n_capilla', 'n_hangar'], color: '#0b5cad' });
+  op('route.create', 'u_luis', { id: 'r_cuaderno', storyId: 's_campus', name: 'La ruta del cuaderno', nodeIds: ['n_auditorio', 'n_biblioteca', 'n_capilla'], color: '#0b5cad' });
 
   // Luis ya leyó los dos primeros nodos (para que se vea "Leído por…").
   op('read.mark', 'u_luis', { nodeId: 'n_plaza', via: 'qr' });
