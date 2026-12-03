@@ -116,19 +116,28 @@ function renderMap() {
   });
 }
 
+/** Muestra un aviso breve en la pista superior (en vez de apilar avisos sobre el mapa). */
+let hintTimer = null;
+function flashHint(text) {
+  const h = $('#hint');
+  clearTimeout(hintTimer);
+  h.textContent = text; h.classList.add('hint--warn');
+  hintTimer = setTimeout(() => { h.classList.remove('hint--warn'); renderBars(); }, 2200);
+}
+
 /** Barras contextuales: pista superior, ruta en borrador y recorrido. */
 function renderBars() {
   // Pista: le dice a la persona qué hacer ahora (reduce la carga de memoria).
   let hint = '';
-  if (ui.tool === 'anchor') hint = 'Toca en el mapa el lugar donde ocurre la escena · Esc para cancelar';
-  else if (ui.tool === 'route') hint = ui.draft.length ? `Ruta con ${ui.draft.length} nodo(s) · toca el siguiente pin o guarda` : 'Toca los pines en el orden en que se leerá la historia';
+  if (ui.tool === 'anchor') hint = 'Toca en el mapa dónde quieres anclar el lugar';
+  else if (ui.tool === 'route') hint = ui.draft.length ? `${ui.draft.length} ${ui.draft.length === 1 ? 'lugar elegido' : 'lugares elegidos'}, toca otro pin o guarda` : 'Toca los pines que parpadean, en orden';
   else if (ui.role === 'recorrer' && !ui.walk && !ui.selectedId) hint = 'Elige una ruta en el panel o escanea el QR de un lugar para empezar';
-  else if (ui.role === 'crear' && !nodes().length) hint = 'Historia vacía: usa “Anclar nodo” para crear el primer lugar';
-  $('#hint').textContent = hint;
+  else if (ui.role === 'crear' && !nodes().length) hint = 'Historia vacía: usa “Anclar lugar” para crear el primero';
+  if (!$('#hint').classList.contains('hint--warn')) $('#hint').textContent = hint;
 
   // Barra de ruta en borrador
   $('#route-bar').hidden = ui.tool !== 'route';
-  $('#route-bar-text').textContent = `Ruta: ${ui.draft.length} nodo(s)`;
+  $('#route-bar-text').textContent = `Ruta: ${ui.draft.length} ${ui.draft.length === 1 ? 'lugar' : 'lugares'}`;
   $('#route-save').disabled = ui.draft.length < 2;
   $('#route-undo').disabled = !ui.draft.length;
 
@@ -192,8 +201,8 @@ function storyView() {
     ${!ns.length ? `
       <div class="invite-box">
         <strong>Esta historia aún no tiene lugares.</strong>
-        <p class="small">Toca “Anclar nodo” y luego el punto del mapa donde empieza la historia.</p>
-        <button class="btn" data-act="start-anchor">📍 Anclar el primer nodo</button>
+        <p class="small">Toca “Anclar lugar” y luego el punto del mapa donde empieza la historia.</p>
+        <button class="btn" data-act="start-anchor">📍 Anclar el primer lugar</button>
       </div>` : ''}
 
     <h3>Rutas</h3>
@@ -258,7 +267,7 @@ function nodeView(n) {
   return `
     <button class="link-btn back-btn" data-act="back">← Volver a la historia</button>
     <h2>${esc(n.title)}</h2>
-    <p class="row small"><span>📍 ${esc(n.place || 'Lugar sin nombre')}</span> <span class="code-chip" title="Código del lugar">${esc(n.code)}</span></p>
+    <p class="row small"><span>📍 ${esc(n.place || 'Lugar sin nombre')}</span> ${locked ? '' : `<span class="code-chip" title="Código del lugar">${esc(n.code)}</span>`}</p>
     <p class="small muted">Creado por ${esc(userOf(n.createdBy).name)} · ${timeAgo(n.createdAt)}</p>
     ${through.length ? `<p class="row small">${through.map(t => `<span class="badge">${esc(t.route.name)} · parada ${t.position}/${t.route.nodeIds.length}</span>`).join('')}</p>` : ''}
     <p class="small" id="readers">👁 ${readers.length ? `Leído por ${readers.slice(0, 3).map(r => esc(r.user.name)).join(', ')}${readers.length > 3 ? ` y ${readers.length - 3} más` : ''}` : 'Nadie lo ha leído aún'}</p>
@@ -281,14 +290,14 @@ function nodeView(n) {
         </div>
         <button class="link-btn" data-act="read-remote">Leer sin estar en el lugar</button>
       </div>` : `
-      <h3>Fragmentos (${frags.length})</h3>
-      ${frags.length ? frags.map(f => fragmentCard(n, f)).join('') : '<p class="muted small">Todavía no hay fragmentos en este lugar.</p>'}
       ${ui.composer?.nodeId === n.id ? composerHtml() : `
         ${ui.role === 'recorrer'
           ? `<div class="invite-box"><strong>¿Qué pasa después?</strong>
                <p class="small">Puedes continuar la historia desde aquí sin dejar el recorrido.</p>
                <button class="btn" data-act="compose" data-kind="text">✍️ Continuar la historia aquí</button></div>`
           : `<button class="btn btn--block" data-act="compose" data-kind="text">＋ Agregar fragmento</button>`}`}
+      <h3>Fragmentos (${frags.length})</h3>
+      ${frags.length ? frags.map(f => fragmentCard(n, f)).join('') : '<p class="muted small">Todavía no hay fragmentos en este lugar.</p>'}
     `}
 
     ${ui.role === 'crear' ? `
@@ -346,7 +355,7 @@ function composerHtml() {
       <input type="file" id="composer-photo" accept="image/*" capture="environment">
       ${c.media ? `<img src="${c.media}" alt="Vista previa de la foto">` : ''}<span class="error" role="alert"></span></div>
       <div class="field"><label for="composer-text">Describe la foto</label>
-      <textarea id="composer-text" maxlength="4000" style="min-height:70px" placeholder="Ayuda a personas con discapacidad visual y da contexto a la escena"></textarea></div>`;
+      <textarea id="composer-text" maxlength="4000" style="min-height:70px" placeholder="Ayuda a personas con discapacidad visual y da contexto al lugar"></textarea></div>`;
   } else {
     inner = `<div class="field"><span><strong>Nota de voz</strong> (máx. ${MAX_AUDIO_SECONDS} s)</span>
       ${c.recording ? `<button type="button" class="btn btn--danger" data-act="rec-stop"><span class="rec-dot" aria-hidden="true"></span> Detener · <span id="rec-time">0 s</span></button>`
@@ -400,7 +409,6 @@ function setRole(role, { announce = true } = {}) {
   ui.editing = null;
   track('role', { to: role });
   render();
-  if (announce) toast(role === 'crear' ? 'Modo Crear: ancla lugares, escribe y dibuja rutas.' : 'Modo Recorrer: camina la historia y desbloquea cada lugar.');
 }
 
 /** Activa/desactiva herramientas del modo Crear. */
@@ -416,12 +424,11 @@ async function createNodeAt(latlng) {
   setTool('idle');
   const result = await openDialog(`
     <h2 id="dialog-title">Nuevo lugar de la historia</h2>
-    <p class="muted small">Ubicación: ${latlng.lat.toFixed(5)}, ${latlng.lng.toFixed(5)}</p>
     <form id="node-form" novalidate>
-      <div class="field"><label for="nf-title">Título de la escena *</label>
+      <div class="field"><label for="nf-title">Título del lugar *</label>
         <input type="text" id="nf-title" maxlength="80" autofocus placeholder="Ej.: La carta en la banca"><span class="error" role="alert"></span></div>
-      <div class="field"><label for="nf-place">Nombre del lugar</label>
-        <input type="text" id="nf-place" maxlength="80" placeholder="Ej.: Plaza de Barranco"></div>
+      <div class="field"><label for="nf-place">Sitio real (opcional)</label>
+        <input type="text" id="nf-place" maxlength="80" placeholder="Ej.: Biblioteca"></div>
       <div class="field"><label for="nf-text">Primer fragmento (opcional)</label>
         <textarea id="nf-text" maxlength="4000" placeholder="¿Qué ocurre aquí?"></textarea></div>
       <label class="checkbox"><input type="checkbox" id="nf-open" checked>
@@ -444,7 +451,7 @@ async function createNodeAt(latlng) {
   track('success', { what: 'node.create' });
   selectNode(id);
   const node = S().nodes[id];
-  toast(`Lugar anclado · código ${node.code}`, { type: 'ok', action: { label: 'Ver QR', fn: () => showNodeQr(node, ns => printQrSheet(ns, story().title)) } });
+  toast(`Lugar anclado`, { type: 'ok', action: { label: 'Ver QR', fn: () => showNodeQr(node, ns => printQrSheet(ns, story().title)) } });
 }
 
 /** Crear nodo en la posición GPS actual (útil cuando la persona está en el sitio). */
@@ -489,7 +496,7 @@ async function saveRoute() {
   const res = await run('route.create', { id: M.uid('r'), storyId: ui.storyId, name, nodeIds: ui.draft, color: me()?.color });
   if (!res.ok) return;
   track('success', { what: 'route.create' });
-  toast(`Ruta “${name}” guardada.`, { type: 'ok' });
+  toast(`Ruta “${name}” guardada`, { type: 'ok' });
   setTool('idle');
 }
 
@@ -630,7 +637,7 @@ async function publishFragment(form) {
   closeComposer();
   ui.justFinished = null;
   track('success', { what: 'fragment.add' });
-  toast('Fragmento publicado. ¡Gracias por continuar la historia!', { type: 'ok' });
+  toast('Fragmento publicado', { type: 'ok' });
   render();
 }
 
@@ -779,7 +786,7 @@ async function userDialog({ intro = false } = {}) {
   const result = await openDialog(`
     <h2 id="dialog-title">${intro ? 'Bienvenida a Mapa de Relatos' : '¿Quién está escribiendo?'}</h2>
     ${intro ? `<div class="onboard">
-      <div class="onboard__step"><span aria-hidden="true">🗺️</span><div><strong>El mapa es la historia.</strong><br><span class="small">Cada pin es una escena anclada a un lugar real.</span></div></div>
+      <div class="onboard__step"><span aria-hidden="true">🗺️</span><div><strong>El mapa es la historia.</strong><br><span class="small">Cada pin es un lugar de la historia, en un sitio real.</span></div></div>
       <div class="onboard__step"><span aria-hidden="true">✍️</span><div><strong>Crear:</strong> ancla lugares, escribe fragmentos y une rutas.</div></div>
       <div class="onboard__step"><span aria-hidden="true">🚶</span><div><strong>Recorrer:</strong> camina la ruta, escanea el QR de cada lugar y continúa la historia.</div></div>
     </div>` : ''}
@@ -840,7 +847,7 @@ function helpDialog() {
     <ul class="small"><li>Llega al lugar con “Mi ubicación” activada (a ${UNLOCK_RADIUS_M} m).</li>
       <li>Escanea su QR (o súbele una foto).</li><li>Escribe el código de 4 caracteres impreso bajo el QR.</li></ul>
     <h3>Atajos de teclado</h3>
-    <ul class="small"><li><kbd>N</kbd> anclar nodo · <kbd>R</kbd> dibujar ruta (modo Crear)</li><li><kbd>Esc</kbd> cancelar herramienta o cerrar</li></ul>
+    <ul class="small"><li><kbd>N</kbd> anclar lugar · <kbd>R</kbd> dibujar ruta (modo Crear)</li><li><kbd>Esc</kbd> cancelar herramienta o cerrar</li></ul>
     <div class="dialog__actions"><button class="btn btn--ghost" data-act-intro>Ver bienvenida</button><button class="btn" data-close>Entendido</button></div>`,
   (root, close) => root.querySelector('[data-act-intro]').addEventListener('click', () => { close(); userDialog({ intro: true }); }));
 }
@@ -1088,7 +1095,7 @@ async function init() {
       },
       onMapClick: latlng => {
         if (ui.tool === 'anchor') return createNodeAt(latlng);
-        if (ui.tool === 'route') { toast('Para la ruta, toca los pines (lugares), no el mapa.'); track('error', { what: 'ruta-click-mapa' }); }
+        if (ui.tool === 'route') { flashHint('Toca un pin, no el mapa'); track('error', { what: 'ruta-click-mapa' }); }
       },
       onNodeMoved: moveNode
     });

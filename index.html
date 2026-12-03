@@ -54,7 +54,7 @@
         <span aria-hidden="true">☰</span><span class="sr-only">Más opciones</span>
       </button>
       <ul id="menu" class="menu" role="menu" hidden>
-        <li role="none"><button role="menuitem" data-action="list">📋 Ver nodos en lista</button></li>
+        <li role="none"><button role="menuitem" data-action="list">📋 Ver lugares en lista</button></li>
         <li role="none"><button role="menuitem" data-action="print">🖨️ Imprimir códigos QR</button></li>
         <li role="none"><button role="menuitem" data-action="test">🧪 Prueba de usabilidad</button></li>
         <li role="none"><button role="menuitem" data-action="export">⬇️ Exportar datos (JSON)</button></li>
@@ -73,8 +73,8 @@
 
       <!-- Si el mapa no carga (sin internet) se ofrece la lista como alternativa -->
       <div id="map-fallback" class="map-fallback" hidden>
-        <p><strong>No se pudo cargar el mapa.</strong> Revisa tu conexión. Mientras tanto puedes usar la lista de nodos.</p>
-        <button class="btn" data-action="list">Ver nodos en lista</button>
+        <p><strong>No se pudo cargar el mapa.</strong> Revisa tu conexión. Mientras tanto puedes usar la lista de lugares.</p>
+        <button class="btn" data-action="list">Ver lugares en lista</button>
       </div>
 
       <!-- Instrucción contextual de la herramienta activa -->
@@ -83,12 +83,12 @@
       <!-- Herramientas del modo CREAR -->
       <div class="toolbar" id="tools-crear" role="toolbar" aria-label="Herramientas de creación">
         <button class="tool" id="tool-anchor" aria-pressed="false" title="Atajo: N">
-          <span class="tool__icon" aria-hidden="true">📍</span><span>Anclar nodo</span>
+          <span class="tool__icon" aria-hidden="true">📍</span><span>Anclar lugar</span>
         </button>
         <button class="tool" id="tool-route" aria-pressed="false" title="Atajo: R">
           <span class="tool__icon" aria-hidden="true">〰️</span><span>Dibujar ruta</span>
         </button>
-        <button class="tool" id="tool-anchor-gps" title="Crea el nodo donde estás parado">
+        <button class="tool" id="tool-anchor-gps" title="Crea el lugar donde estás parado">
           <span class="tool__icon" aria-hidden="true">🎯</span><span>Anclar aquí</span>
         </button>
       </div>
@@ -108,7 +108,7 @@
 
       <!-- Barra de la ruta en borrador (aparece al dibujar) -->
       <div id="route-bar" class="action-bar" hidden>
-        <span id="route-bar-text">Ruta: 0 nodos</span>
+        <span id="route-bar-text">Ruta: 0 lugares</span>
         <button class="btn btn--ghost" id="route-undo">↶ Quitar último</button>
         <button class="btn btn--ghost" id="route-cancel">Cancelar</button>
         <button class="btn" id="route-save">Guardar ruta</button>
@@ -121,7 +121,7 @@
           <span id="walk-step"></span>
           <div class="progress" aria-hidden="true"><div id="walk-progress" class="progress__fill"></div></div>
         </div>
-        <button class="btn btn--ghost" id="walk-prev" aria-label="Nodo anterior">◀</button>
+        <button class="btn btn--ghost" id="walk-prev" aria-label="Lugar anterior">◀</button>
         <button class="btn" id="walk-next">Siguiente ▶</button>
         <button class="btn btn--ghost" id="walk-exit" aria-label="Salir del recorrido"><span class="walk-exit__icon" aria-hidden="true">✕</span><span class="walk-exit__label">Salir</span></button>
       </div>

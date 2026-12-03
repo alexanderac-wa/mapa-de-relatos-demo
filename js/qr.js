@@ -53,7 +53,7 @@ export function parseScanned(text) {
 export function showNodeQr(node, onPrint) {
   return openDialog(`
     <h2 id="dialog-title">QR de “${esc(node.title)}”</h2>
-    <p class="muted small">Imprímelo y pégalo en ${esc(node.place || 'el lugar')}. Quien lo escanee abrirá este nodo.</p>
+    <p class="muted small">Imprímelo y pégalo en ${esc(node.place || 'el lugar')}. Quien lo escanee abrirá este lugar.</p>
     <div class="qr-box">
       ${qrSvg(nodeUrl(node.code))}
       <div class="qr-code-big" aria-label="Código ${esc(node.code.split('').join(' '))}">${esc(node.code)}</div>
@@ -131,14 +131,14 @@ export function openScanner({ lookup, startWith = 'camera', expected = null }) {
       <div class="field">
         <label for="scan-code">¿El QR no funciona? Escribe el código impreso</label>
         <input type="text" id="scan-code" inputmode="text" autocomplete="off" autocapitalize="characters"
-               maxlength="8" placeholder="Ej.: BRC2" aria-describedby="scan-help" ${startWith === 'code' ? 'autofocus' : ''}>
+               maxlength="8" placeholder="Ej.: AB12" aria-describedby="scan-help" ${startWith === 'code' ? 'autofocus' : ''}>
         <span class="help" id="scan-help">Son 4 caracteres, debajo del QR. No importan mayúsculas ni guiones.</span>
         <span class="error" role="alert"></span>
       </div>
       <div id="scan-suggest"></div>
       <div class="dialog__actions">
         <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
-        <button type="submit" class="btn">Abrir nodo</button>
+        <button type="submit" class="btn">Abrir lugar</button>
       </div>
     </form>
     <canvas id="scan-canvas" hidden></canvas>`,

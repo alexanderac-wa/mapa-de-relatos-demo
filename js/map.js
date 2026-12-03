@@ -70,14 +70,16 @@ export class MapView {
       let label;
       if (role === 'crear') {
         cls += n.open ? ' pin--invite' : '';
-        label = activeFragments(n).length;
+        const k = activeFragments(n).length;
+        label = k ? `✎${k}` : '✎';
       } else {
         cls += read ? ' pin--read' : ' pin--locked';
         const pos = walkRoute ? walkRoute.nodeIds.indexOf(n.id) : -1;
         label = pos >= 0 ? pos + 1 : (read ? '✓' : '?');
       }
       if (n.id === selectedId) cls += ' pin--selected';
-      if (draftIds.includes(n.id)) cls += ' pin--draft';
+      if (draftIds.includes(n.id)) { cls += ' pin--draft'; label = draftIds.lastIndexOf(n.id) + 1; }
+      else if (tool === 'route') cls += ' pin--pick';
 
       const status = role === 'crear'
         ? `${activeFragments(n).length} fragmentos${n.open ? ', invita a continuar' : ''}`

@@ -224,7 +224,7 @@ body.tool-anchor .map, body.tool-anchor .leaflet-container { cursor: crosshair; 
 /* ---------------------------------------------------------------- Toasts */
 /* Arriba del mapa: no tapa las herramientas ni las barras de ruta/recorrido */
 .toasts { position: fixed; left: calc((100% - var(--panel-w)) / 2); transform: translateX(-50%); top: calc(var(--topbar-h) + 60px); z-index: 3000; display: grid; gap: 8px; width: min(480px, 92vw); }
-.toast { background: var(--ink); color: #fff; padding: 12px 14px; border-radius: 12px; box-shadow: var(--shadow); display: flex; gap: 10px; align-items: center; animation: toast-in .2s ease-out; }
+.toast { background: var(--ink); color: #fff; padding: 6px 8px 6px 12px; font-size: .88rem; border-radius: 999px; box-shadow: var(--shadow); display: flex; gap: 10px; align-items: center; animation: toast-in .2s ease-out; }
 .toast--ok { border-left: 6px solid #4ade80; }
 .toast--error { border-left: 6px solid #f87171; }
 .toast--info { border-left: 6px solid #60a5fa; }
@@ -401,3 +401,13 @@ body.tool-anchor .map, body.tool-anchor .leaflet-container { cursor: crosshair; 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---- Correcciones tras las pruebas de usabilidad ---- */
+.pin > span { font-size: .8rem; white-space: nowrap; }
+.pin--draft { outline: none; background: var(--ink); box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--ink); }
+.pin--pick { animation: pin-pulse 1.1s ease-in-out infinite; }
+@keyframes pin-pulse { 50% { box-shadow: 0 0 0 9px rgba(224, 122, 46, .55), 0 2px 8px rgba(0,0,0,.35); } }
+@media (prefers-reduced-motion: reduce) { .pin--pick { animation: none; box-shadow: 0 0 0 6px rgba(224, 122, 46, .7); } }
+.hint--warn { background: #b42318; }
+.toasts { width: auto; max-width: min(420px, 92vw); justify-items: center; }
+.toast button { min-height: 34px; padding: 0 10px; border-radius: 999px; }

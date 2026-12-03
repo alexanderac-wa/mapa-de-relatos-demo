@@ -32,7 +32,7 @@ export function timeAgo(iso) {
  * Aviso breve no bloqueante. Puede incluir una acción (p. ej. "Deshacer").
  * type: 'ok' | 'error' | 'info'
  */
-export function toast(message, { type = 'info', action = null, timeout = 4500 } = {}) {
+export function toast(message, { type = 'info', action = null, timeout = 2500 } = {}) {
   const box = document.getElementById('toasts');
   const t = document.createElement('div');
   t.className = `toast toast--${type}`;
@@ -44,7 +44,7 @@ export function toast(message, { type = 'info', action = null, timeout = 4500 } 
     b.addEventListener('click', () => { action.fn(); t.remove(); });
     t.appendChild(b);
   }
-  box.appendChild(t);
+  box.replaceChildren(t); // un solo aviso a la vez: no se apilan sobre el mapa
   // Los avisos con acción duran más para que dé tiempo de reaccionar.
   setTimeout(() => t.remove(), action ? Math.max(timeout, 7000) : timeout);
   // Máximo 3 avisos a la vez (no saturar la memoria de trabajo).

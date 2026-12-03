@@ -21,7 +21,7 @@ const CLOUD = Boolean(SUPABASE_URL && SUPABASE_KEY); // con Supabase, todo el gr
 
 /** Escenarios de tarea (task scenarios). Ajústenlos a sus preguntas de investigación. */
 export const TASKS = [
-  { id: 'T1', title: 'Anclar un nodo con un fragmento', scenario: 'Estás en la historia “Leyendas del campus”. Crea un nuevo lugar de la historia en cualquier esquina del mapa, ponle un título y escribe un primer fragmento.' },
+  { id: 'T1', title: 'Anclar un lugar con un fragmento', scenario: 'Estás en la historia “Leyendas del campus”. Crea un nuevo lugar de la historia en cualquier esquina del mapa, ponle un título y escribe un primer fragmento.' },
   { id: 'T2', title: 'Dibujar una ruta', scenario: 'Une tres lugares de la historia en el orden en que deberían leerse y guarda esa ruta con un nombre.' },
   { id: 'T3', title: 'Recorrer una ruta', scenario: 'Cambia a modo lectura y recorre “La ruta del cuaderno”. Desbloquea los dos primeros lugares.' },
   { id: 'T4', title: 'Abrir un lugar con QR dañado', scenario: 'El QR de la Capilla está roto. Abre ese lugar usando el código impreso: CPL3 (está mal copiado a propósito).' },
