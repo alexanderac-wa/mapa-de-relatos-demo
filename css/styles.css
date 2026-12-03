@@ -213,7 +213,7 @@ body.tool-anchor .map, body.tool-anchor .leaflet-container { cursor: crosshair; 
 .scanner-video { width: 100%; border-radius: 12px; background: #000; aspect-ratio: 4 / 3; object-fit: cover; }
 .onboard { display: grid; gap: 10px; margin: 12px 0; }
 .onboard__step { display: flex; gap: 12px; align-items: flex-start; background: var(--bg); border-radius: 12px; padding: 12px; }
-.onboard__step span { font-size: 1.6rem; }
+.onboard__step > span { font-size: 1.6rem; }
 .color-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .color-row label { width: var(--touch); height: var(--touch); border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
 .color-row input { position: absolute; opacity: 0; }
